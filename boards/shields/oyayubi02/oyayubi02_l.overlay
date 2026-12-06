@@ -1,0 +1,99 @@
+/*
+ * oyayubi02 — 左手 / central
+ *   MCU      : Seeed XIAO nRF52840 Plus（基板に直付け）
+ *   マトリクス: 5 row x 7 col, col2row (1N4148W)
+ *   ポインタ : Azoteq IQS7211E φ30 トラックパッド (I2C0, B型FFC経由)
+ *
+ *   V1 (oyayubi01) からの変更点
+ *     - Col0〜Col5 のピン割り当て（V2 基板で配線を変えたため）
+ *     - トラックパッドの I2C ピン（SDA / SCL）
+ *     - トラックパッドを有効化
+ */
+
+#include "oyayubi02.dtsi"
+#include <zephyr/dt-bindings/i2c/i2c.h>
+
+/* ───────────────────────── キーマトリクス ───────────────────────── */
+
+&kscan0 {
+    row-gpios =
+        <&gpio0 2  (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,  // Row0 / pad1  / D0  / P0.02
+        <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,  // Row1 / pad11 / D10 / P1.15
+        <&gpio1 14 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,  // Row2 / pad10 / D9  / P1.14
+        <&gpio1 13 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>,  // Row3 / pad9  / D8  / P1.13
+        <&gpio1 12 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;  // Row4 / pad8  / D7  / P1.12
+
+    col-gpios =
+        <&gpio0 3  GPIO_ACTIVE_HIGH>,  // Col0 / pad2  / D1  / P0.03
+        <&gpio0 28 GPIO_ACTIVE_HIGH>,  // Col1 / pad3  / D2  / P0.28
+        <&gpio0 29 GPIO_ACTIVE_HIGH>,  // Col2 / pad4  / D3  / P0.29
+        <&gpio0 4  GPIO_ACTIVE_HIGH>,  // Col3 / pad5  / D4  / P0.04
+        <&gpio0 5  GPIO_ACTIVE_HIGH>,  // Col4 / pad6  / D5  / P0.05
+        <&gpio0 15 GPIO_ACTIVE_HIGH>,  // Col5 / pad15 / D11 / P0.15
+        <&gpio1 11 GPIO_ACTIVE_HIGH>;  // Col6 / pad7  / D6  / P1.11
+};
+
+/* ────────────────── トラックパッド IQS7211E (I2C0) ──────────────────
+ *
+ *   基板の配線            XIAO Plus のピン
+ *   ─────────────────────────────────────────
+ *   TP_RDY  pad21  →  P1.03（V1 で実機確認済みのパッド）
+ *   TP_SCL  pad22  →  D18 / P1.05
+ *   TP_SDA  pad23  →  P1.07
+ *   VCC            →  3V3 直結（power-gpios は無し）
+ *   GND            →  GND
+ */
+
+&pinctrl {
+    i2c0_default: i2c0_default {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 7)>,    // P1.07 = pad23
+                    <NRF_PSEL(TWIM_SCL, 1, 5)>;    // P1.05 = pad22
+            bias-pull-up;
+        };
+    };
+
+    i2c0_sleep: i2c0_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 1, 7)>,
+                    <NRF_PSEL(TWIM_SCL, 1, 5)>;
+            bias-pull-up;
+            low-power-enable;
+        };
+    };
+};
+
+&i2c0 {
+    status = "okay";
+    compatible = "nordic,nrf-twim";
+    pinctrl-0 = <&i2c0_default>;
+    pinctrl-1 = <&i2c0_sleep>;
+    pinctrl-names = "default", "sleep";
+    // 外付けプルアップが無く内蔵プルアップ（約13kΩ）だけなので 100 kHz
+    clock-frequency = <I2C_BITRATE_STANDARD>;
+    zephyr,concat-buf-size = <32>;
+
+    trackpad: trackpad@56 {
+        status = "okay";
+        compatible = "azoteq,iqs7211e";
+        reg = <0x56>;
+        // RDY（アクティブロー）。ドライバが LEVEL_LOW で割り込みを張るので ACTIVE_LOW は付けない
+        irq-gpios = <&gpio1 3 GPIO_PULL_UP>;   // RDY / pad21 / P1.03
+    };
+};
+
+/ {
+    // ドライバはデバイスに入力を投げるだけなので、listener が無いと HID まで届かない
+    trackpad_listener: trackpad_listener {
+        compatible = "zmk,input-listener";
+        status = "okay";
+        device = <&trackpad>;
+
+        // 感度を変えたくなったら有効化する（引数は 倍率 / 除数）
+        // input-processors = <&zip_xy_scaler 3 2>;
+    };
+};
+
+// XIAO の i2c1 (xiao_i2c) は既定で D4/D5 (P0.04/P0.05) を使う。
+// この2本は Col3 / Col4 で使っているので無効化する。
+&xiao_i2c { status = "disabled"; };

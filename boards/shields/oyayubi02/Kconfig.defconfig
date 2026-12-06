@@ -1,0 +1,42 @@
+if SHIELD_OYAYUBI02_L
+
+config ZMK_KEYBOARD_NAME
+    default "oyayubi02"
+
+config ZMK_SPLIT_ROLE_CENTRAL
+    default y
+
+# マウスクリック / スクロール（&mkp / エンコーダのスクロール）とトラックパッドに必要
+config ZMK_POINTING
+    default y
+
+# トラックパッド（IQS7211E）
+config IQS7211E
+    default y
+
+endif # SHIELD_OYAYUBI02_L
+
+if SHIELD_OYAYUBI02_R
+
+config EC11
+    default y
+# EC11_TRIGGER_GLOBAL_THREAD は choice なのでここでは指定できない。
+# config/oyayubi02_r.conf 側で有効化している。
+
+endif # SHIELD_OYAYUBI02_R
+
+if SHIELD_OYAYUBI02_L || SHIELD_OYAYUBI02_R
+
+config ZMK_BLE
+    default y
+
+config ZMK_SPLIT
+    default y
+
+config NFCT_PINS_AS_GPIOS
+    default y
+
+config INPUT
+    default y
+
+endif

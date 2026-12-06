@@ -1,0 +1,5 @@
+config SHIELD_OYAYUBI02_L
+    def_bool $(shields_list_contains,oyayubi02_l)
+
+config SHIELD_OYAYUBI02_R
+    def_bool $(shields_list_contains,oyayubi02_r)

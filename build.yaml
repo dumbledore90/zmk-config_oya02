@@ -1,0 +1,13 @@
+# oyayubi02 ビルド設定
+#   左手 = central（キーマップ処理・トラックパッド・ZMK Studio）
+#   右手 = peripheral（エンコーダ）
+---
+include:
+  - board: xiao_ble/nrf52840/zmk
+    shield: oyayubi02_l
+    snippet: studio-rpc-usb-uart
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_LOCKING=n
+  - board: xiao_ble/nrf52840/zmk
+    shield: oyayubi02_r
+  - board: xiao_ble/nrf52840/zmk
+    shield: settings_reset
