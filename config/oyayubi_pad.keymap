@@ -1,0 +1,109 @@
+/*
+ * oyayubi_pad — Excel 用 20キー左手デバイス（Mac / Windows 切り替え）
+ *
+ *   キー位置（4段 × 5列）
+ *      0  1  2  3  4
+ *      5  6  7  8  9
+ *     10 11 12 13 14
+ *     15 16 17 18 19
+ *
+ *   OS の切り替え: 左下(MO) + 右下 で System レイヤー → 2段目 左から1つ目 = Mac / 2つ目 = Windows
+ *   起動時（電源ON・スリープ復帰）は Mac に戻る。
+ *   臨時の文字レイヤー: System レイヤー → 2段目 左から3つ目（左下で Windows に戻る）
+ *
+ *   Windows 側は日本語(JIS)配列の Windows を想定。
+ */
+
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/bt.h>
+
+#define BASE   0
+#define EXCEL  1
+#define WBASE  2
+#define WEXCEL 3
+#define SYS    4
+#define ABC    5
+
+/ {
+    keymap {
+        compatible = "zmk,keymap";
+
+        // ================= Mac =================
+        base_layer {
+            display-name = "Mac";
+            bindings = <
+                // F2           F4              F7              絵文字(Globe)   ミュート
+                &kp F2          &kp F4          &kp F7          &kp GLOBE       &kp C_MUTE
+                &kp LG(C)       &kp LG(V)       &kp LG(D)       &kp LG(R)       &kp LG(X)
+                // 列選択       セル内改行      ↑               範囲スクショ→クリップボード
+                &kp LC(SPACE)   &kp LC(LA(RET)) &kp UP          &kp LC(LG(LS(N4))) &kp UNDER
+                //              ←               ↓               →               アプリ切替(Cmd+Tab)
+                &mo EXCEL       &kp LEFT        &kp DOWN        &kp RIGHT       &kp LG(TAB)
+            >;
+        };
+
+        excel_layer {
+            display-name = "Mac Excel";
+            bindings = <
+                // オートSUM      セルの書式設定   形式を選択して貼り付け  検索        名前を付けて保存
+                &kp LG(LS(T))   &kp LG(N1)      &kp LG(LA(V))   &kp LG(F)       &kp LG(LS(S))
+                // 元に戻す       やり直し         今日の日付       現在の時刻    絶対参照の切り替え
+                &kp LG(Z)       &kp LG(Y)       &kp LC(SEMI)    &kp LG(SEMI)    &kp LG(T)
+                // 行を選択       セルの挿入       データ端へ↑      セルの削除    フィルター
+                &kp LS(SPACE)   &kp LC(LS(EQUAL)) &kp LG(UP)    &kp LC(MINUS)   &kp LG(LS(F))
+                // (押している)   データ端へ←      データ端へ↓      データ端へ→    システム
+                &trans          &kp LG(LEFT)    &kp LG(DOWN)    &kp LG(RIGHT)   &mo SYS
+            >;
+        };
+
+        // ================= Windows =================
+        win_base_layer {
+            display-name = "Win";
+            bindings = <
+                // F2           F4              F7              絵文字(Win+.)   ミュート
+                &kp F2          &kp F4          &kp F7          &kp LG(DOT)     &kp C_MUTE
+                &kp LC(C)       &kp LC(V)       &kp LC(D)       &kp LC(R)       &kp LC(X)
+                // 列選択       セル内改行      ↑               範囲スクショ→クリップボード(Win+Shift+S)
+                &kp LC(SPACE)   &kp LA(RET)     &kp UP          &kp LG(LS(S))   &kp UNDER
+                //              ←               ↓               →               アプリ切替(Alt+Tab)
+                &mo WEXCEL      &kp LEFT        &kp DOWN        &kp RIGHT       &kp LA(TAB)
+            >;
+        };
+
+        win_excel_layer {
+            display-name = "Win Excel";
+            bindings = <
+                // オートSUM(Alt+Shift+-)  セルの書式設定  形式を選択して貼り付け  検索     名前を付けて保存
+                &kp LA(LS(MINUS)) &kp LC(N1)    &kp LC(LA(V))   &kp LC(F)       &kp F12
+                // 元に戻す       やり直し         今日の日付       現在の時刻(Ctrl+:)  絶対参照の切り替え
+                &kp LC(Z)       &kp LC(Y)       &kp LC(SEMI)    &kp LC(SQT)     &kp F4
+                // 行を選択       セルの挿入(Ctrl+テンキー+)  データ端へ↑  セルの削除(Ctrl+テンキー-)  フィルター
+                &kp LS(SPACE)   &kp LC(KP_PLUS) &kp LC(UP)      &kp LC(KP_MINUS) &kp LC(LS(L))
+                // (押している)   データ端へ←      データ端へ↓      データ端へ→    システム
+                &trans          &kp LC(LEFT)    &kp LC(DOWN)    &kp LC(RIGHT)   &mo SYS
+            >;
+        };
+
+        // MO + 右下 を押している間: Bluetooth / OS 切り替え / ファーム書き込み
+        sys_layer {
+            display-name = "System";
+            bindings = <
+                &bt BT_SEL 0    &bt BT_SEL 1    &bt BT_SEL 2    &bt BT_CLR      &bootloader
+                &to BASE        &to WBASE       &to ABC         &trans          &trans
+                &trans          &trans          &trans          &trans          &trans
+                &trans          &trans          &trans          &trans          &trans
+            >;
+        };
+        // 臨時: oyayubi02 左手 3列目・5列目と I が使えないときの代わり（Windows 用）
+        abc_layer {
+            display-name = "ABC";
+            bindings = <
+                &kp N3          &kp E           &kp D           &kp C           &kp I
+                &kp N5          &kp T           &kp G           &kp B           &kp TAB
+                &kp LSHFT       &kp LGUI        &kp SPACE       &kp RET         &kp BSPC
+                &to WBASE       &kp LEFT        &kp DOWN        &kp RIGHT       &kp DEL
+            >;
+        };
+    };
+};

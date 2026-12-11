@@ -1,3 +1,6 @@
 build:
+  cmake: drivers/iqs7211e
+  kconfig: drivers/iqs7211e/Kconfig
   settings:
     board_root: .
+    dts_root: drivers/iqs7211e

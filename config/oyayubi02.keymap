@@ -1,0 +1,215 @@
+/*
+ * oyayubi02 デフォルトキーマップ
+ *   2026-12-06 時点の DYA Studio の設定（Base / Layer 1 / Layer 2 / H-Scroll）を書き起こし。
+ *   エンコーダのスクロール設定は oyayubi01 から引き継ぎ。
+ *
+ * キー位置の番号（combos で使う）
+ *   Row0: 左 0-4    右 5-11
+ *   Row1: 左 12-16  右 17-23
+ *   Row2: 左 24-28  右 29-36  （29 = 右 Col0 = エンコーダ押し込み）
+ *   Row3: 左 37-41  右 42-49
+ *   Row4: 左 50-56  右 57-64  （57 Caps / 58 RShift / 59 Bksp …）
+ */
+
+#include <input/processors.dtsi>
+#include <dt-bindings/zmk/input_transform.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/pointing.h>
+
+#define BASE  0
+#define LY1   1
+#define LY2   2
+#define HSCRL 3          // エンコーダが横スクロールになるレイヤー
+#define ENC_SCRL 100     // エンコーダ 1 クリックあたりのスクロール量（100 = 1 ノッチ）
+
+/ {
+    combos {
+        compatible = "zmk,combos";
+
+        // 右手 最下段 左から1・2個目（Caps + RShift）同時押し = 左クリック
+        left_click {
+            bindings = <&mkp LCLK>;
+            key-positions = <57 58>;
+            timeout-ms = <70>;
+            require-prior-idle-ms = <80>;
+        };
+
+        // 右手 最下段 左から2・3個目（RShift + Bksp）同時押し = 右クリック
+        right_click {
+            bindings = <&mkp RCLK>;
+            key-positions = <58 59>;
+            timeout-ms = <70>;
+            require-prior-idle-ms = <80>;
+        };
+    };
+
+    behaviors {
+        // エンコーダ専用のスクロール（oyayubi01 と同じ）
+        enc_msc: enc_msc {
+            compatible = "zmk,behavior-input-two-axis";
+            #binding-cells = <1>;
+            x-input-code = <INPUT_REL_HWHEEL>;
+            y-input-code = <INPUT_REL_WHEEL>;
+            trigger-period-ms = <10>;
+            time-to-max-speed-ms = <1>;
+            acceleration-exponent = <0>;
+        };
+
+        // 右回し = 上 / 左回し = 下
+        scroll_v: scroll_v {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&enc_msc MOVE_Y(ENC_SCRL)>, <&enc_msc MOVE_Y(-ENC_SCRL)>;
+            tap-ms = <15>;
+        };
+
+        // 右回し = 右 / 左回し = 左（H-Scroll レイヤーで使用）
+        scroll_h: scroll_h {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&enc_msc MOVE_X(ENC_SCRL)>, <&enc_msc MOVE_X(-ENC_SCRL)>;
+            tap-ms = <15>;
+        };
+    };
+
+    enc_msc_input_listener: enc_msc_input_listener {
+        compatible = "zmk,input-listener";
+        device = <&enc_msc>;
+    };
+
+    keymap {
+        compatible = "zmk,keymap";
+
+        default_layer {
+            display-name = "Base";
+            bindings = <
+                // Row0 (12)
+                &kp N1     &kp N2     &kp N3     &kp N4     &kp N5
+                &kp N6     &kp N7     &kp N8     &kp N9     &kp N0     &kp MINUS  &kp EQUAL
+
+                // Row1 (12)
+                &kp Q      &kp W      &kp E      &kp R      &kp T
+                &kp Y      &kp U      &kp I      &kp O      &kp P      &kp LBKT   &kp RBKT
+
+                // Row2 (13)  右先頭 = エンコーダ押し込み
+                &kp A      &kp S      &kp D      &kp F      &kp G
+                &to HSCRL  &kp H      &kp J      &kp K      &kp L      &kp SEMI   &kp SQT    &kp BSLH
+
+                // Row3 (13)
+                &kp Z      &kp X      &kp C      &kp V      &kp B
+                &mo LY1    &kp B      &kp N      &kp M      &kp COMMA  &kp DOT    &kp FSLH   &lt LY1 PSCRN
+
+                // Row4 (15)
+                &kp LSHFT  &kp LCTRL  &kp LGUI   &kp LALT   &kp TAB    &kp SPACE  &kp RET
+                &kp CAPS   &kp RSHFT  &kp BSPC   &kp DEL    &kp LEFT   &kp F2     &kp F4     &kp ESC
+            >;
+            sensor-bindings = <&scroll_v>;
+        };
+
+        layer_1 {
+            display-name = "Layer 1";
+            bindings = <
+                // Row0 (12)
+                &kp D      &kp N7     &kp N8     &kp N9     &kp KP_SLASH
+                &trans     &trans     &trans     &trans     &trans     &trans     &kp C_PP
+
+                // Row1 (12)
+                &kp X      &kp N4     &kp N5     &kp N6     &kp LS(KP_MULTIPLY)
+                &trans     &trans     &trans     &trans     &trans     &trans     &kp C_VOL_UP
+
+                // Row2 (13)
+                &kp V      &kp N1     &kp N2     &kp N3     &kp KP_MINUS
+                &trans     &trans     &kp LEFT   &kp UP     &kp RIGHT  &kp PG_UP  &trans     &kp C_VOL_DN
+
+                // Row3 (13)
+                &kp C      &kp KP_DOT &kp N0     &kp KP_EQUAL &kp KP_PLUS
+                &trans     &kp F2     &kp F4     &kp DOWN   &kp F7     &kp PG_DN  &trans     &to BASE
+
+                // Row4 (15)
+                &trans     &trans     &trans     &trans     &trans     &trans     &trans
+                &trans     &trans     &trans     &trans     &kp F8     &kp F10    &kp HOME   &trans
+            >;
+            sensor-bindings = <&scroll_v>;
+        };
+
+        layer_2 {
+            display-name = "Layer 2";
+            bindings = <
+                // Row0 (12)
+                &kp N1     &kp N2     &kp N3     &kp N4     &kp N5
+                &kp N6     &kp N7     &kp N8     &kp N9     &kp N0     &kp MINUS  &kp EQUAL
+
+                // Row1 (12)
+                &kp Q      &kp W      &kp E      &kp R      &kp T
+                &kp Y      &kp U      &kp I      &kp O      &kp P      &kp LBKT   &kp RBKT
+
+                // Row2 (13)  右端: Studio では「#」表示だった所を ` ~ にした
+                &kp A      &kp S      &kp D      &kp F      &kp G
+                &to BASE   &kp H      &kp J      &kp K      &kp L      &kp SEMI   &kp SQT    &kp GRAVE
+
+                // Row3 (13)  右端: Studio では「\」表示だった所を \ | にした
+                &kp Z      &kp X      &kp C      &kp V      &kp B
+                &kp PSCRN  &kp B      &kp N      &kp M      &kp COMMA  &kp DOT    &kp FSLH   &kp BSLH
+
+                // Row4 (15)
+                &kp LSHFT  &kp LCTRL  &kp LGUI   &trans     &trans     &trans     &trans
+                &mkp LCLK  &trans     &trans     &kp F2     &kp F4     &trans     &trans     &kp ESC
+            >;
+            sensor-bindings = <&scroll_v>;
+        };
+
+        layer_3 {
+            display-name = "H-Scroll";
+            bindings = <
+                // Row0 (12)
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                // Row1 (12)
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                // Row2 (13)  右先頭 = エンコーダ押し込みで Base に戻る
+                &trans  &trans  &trans  &trans  &trans
+                &to BASE  &to LY1  &to LY2  &to 4   &trans  &trans  &trans  &trans
+                // Row3 (13)
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                // Row4 (15)
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+            sensor-bindings = <&scroll_h>;
+        };
+
+        layer_4 {
+            display-name = "Bluetooth";
+            bindings = <
+                // Row0 (12)  左: 接続先1 / 2 / 3 / 今の接続先を解除 / 出力をBluetoothに
+                &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_CLR  &out OUT_BLE
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                // Row1 (12)  左先頭: 出力をUSBに
+                &out OUT_USB  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                // Row2 (13)  右先頭（エンコーダ押し込み）で Base に戻る
+                &trans  &trans  &trans  &trans  &trans
+                &to BASE  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                // Row3 (13)
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                // Row4 (15)
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+            sensor-bindings = <&scroll_v>;
+        };
+
+        layer_5 {
+            display-name = "Layer 5";
+            bindings = <
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+                &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+            sensor-bindings = <&scroll_v>;
+        };
+    };
+};

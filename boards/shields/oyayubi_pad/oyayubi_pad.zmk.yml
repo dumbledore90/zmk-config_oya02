@@ -1,0 +1,9 @@
+file_format: "1"
+id: oyayubi_pad
+name: oyayubi_pad
+type: shield
+url: https://github.com/dumbledore90/zmk-config-oyayubi02
+requires: [seeed_xiao]
+features:
+  - keys
+  - studio

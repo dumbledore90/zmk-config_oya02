@@ -1,0 +1,12 @@
+manifest:
+  remotes:
+    - name: zmkfirmware
+      url-base: https://github.com/zmkfirmware
+  projects:
+    - name: zmk
+      remote: zmkfirmware
+      revision: main
+      import: app/west.yml
+    # トラックパッド（IQS7211E）用ドライバは drivers/iqs7211e に同梱（ダブルタップで左クリックが押しっぱなしになる挙動を修正済み）
+  self:
+    path: config
